@@ -143,13 +143,16 @@ def predict(image, model, threshold=THRESHOLD, min_area=MIN_AREA):
 
     # Back to the original resolution (nearest neighbour keeps the mask 0/1)
     mask = cv2.resize(mask_518, (original_width, original_height), interpolation=cv2.INTER_NEAREST)
+    probability = cv2.resize(prob_518, (original_width, original_height), interpolation=cv2.INTER_LINEAR)
 
     return {
         "image": original_rgb,
         "is_tampered": bool(is_tampered),
         "mask": mask,
+        "probability": probability,                         # raw model confidence, before the area rule
         "forged_area_pct": 100.0 * mask.mean(),
         "predicted_pixels_518": predicted_area,
+        "max_probability": float(prob_518.max()),
     }
 
 
@@ -159,3 +162,10 @@ def make_overlay(image, mask, color=(255, 255, 0), alpha=0.5):
     region = mask.astype(bool)
     overlay[region] = (1 - alpha) * overlay[region] + alpha * np.array(color, dtype=np.float32)
     return overlay.astype(np.uint8)
+
+
+def make_heatmap(probability):
+    """Probability map (0-1) -> RGB heatmap (dark = authentic, bright = forged)."""
+    scaled = np.clip(probability * 255, 0, 255).astype(np.uint8)
+    heatmap_bgr = cv2.applyColorMap(scaled, cv2.COLORMAP_INFERNO)
+    return cv2.cvtColor(heatmap_bgr, cv2.COLOR_BGR2RGB)
