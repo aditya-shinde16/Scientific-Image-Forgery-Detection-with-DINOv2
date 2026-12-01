@@ -1,0 +1,1 @@
+# Scientific-Image-Forgery-Detection-with-DINOv2
